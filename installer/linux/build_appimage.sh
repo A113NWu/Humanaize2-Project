@@ -147,6 +147,9 @@ fi
 # Build AppImage
 ARCH="x86_64"
 OUTPUT_NAME="$OUTPUT_DIR/Humanaize2-$VERSION-$ARCH.AppImage"
+# CI（Ubuntu 24.04）默认没有 libfuse2，appimagetool 自身也是 AppImage；
+# 用 extract-and-run 让它解包运行，避免 dlopen libfuse.so.2 失败。
+export APPIMAGE_EXTRACT_AND_RUN=1
 cd "$BUILD_DIR"
 "$APPIMAGETOOL" "$APPDIR" "$OUTPUT_NAME" -n --updateinformation "gh-releases-zsync|A113NWu/Humanaize2-Project|latest|Humanaize2-$ARCH.AppImage.zsync" || {
     # Simpler approach without update info（目的地是位置參數，沒有 -o）

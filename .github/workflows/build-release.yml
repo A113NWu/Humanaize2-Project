@@ -117,6 +117,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y dpkg-dev fakeroot wget curl unzip python3-pip
+          # appimagetool 依赖 FUSE；24.04 的包名是 libfuse2t64
+          sudo apt-get install -y libfuse2t64 || sudo apt-get install -y libfuse2 || true
 
       - name: Install Python dependencies
         run: |
