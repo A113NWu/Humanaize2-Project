@@ -57,6 +57,16 @@ _inno_*.log
 _pyinstaller_*.log
 installer/linux/output/
 model/
+build_log_*.txt
+
+# Arch 打包中间产物（makepkg 会生成大量递归副本）
+installer/linux/arch/pkg/
+installer/linux/arch/src/
+installer/linux/arch/*.tar.gz
+installer/linux/arch/*.pkg.tar.*
+
+# 运行时备份
+data/*.bak-*
 
 # Runtime/generated AI data
 src/core/tools/ai_selfdevelop/learning/*.json

@@ -373,8 +373,14 @@ def build_exe(arch="x86_64", create_zip=False, create_installer=False, onefile=F
         cmd.extend(["--add-data", f"{ui_bundle}{DATA_SEP}src/core/ui/data"])
 
     if onefile:
+        # llama/ 存放本機 LLM 二進制，未入庫（.gitignore）；CI 檢出後不存在。
+        # PyInstaller 遇到不存在的 --add-data 源會直接中止，因此必須按存在性添加。
+        llama_dir = os.path.join(PROJECT_ROOT, "llama")
+        if os.path.isdir(llama_dir):
+            cmd.extend(["--add-data", f"llama{DATA_SEP}llama"])
+        else:
+            print("[WARN] llama/ not found, skipping local LLM binaries")
         cmd.extend([
-            "--add-data", f"llama{DATA_SEP}llama",
             # 固定的用戶級解包目錄（必須為絕對路徑：相對路徑會相對於調用者的
             # CWD，當用戶從 C:\Windows\System32 等只讀目錄直接運行 exe 時——
             # PATHEXT 中 .EXE 優先于 .CMD，輸入 humanaize2 會直接命中 exe——

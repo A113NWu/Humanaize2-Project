@@ -9,7 +9,7 @@ opencv-python>=4.8.0
 
 # IoT 算力网络依赖
 websockets>=12.0
-asyncio>=3.4.3
+# asyncio 已是 Python 标准库，安装同名 backport 反而会在部分版本冲突
 
 # 网页语音对话 TTS（微软 Edge 免费 TTS，流式分句合成，无需 API Key）
 edge-tts>=7.0.0
@@ -19,4 +19,4 @@ pywin32>=306; sys_platform == 'win32'
 # Optional dependencies (uncomment if needed for emotion detection)
 # deepface>=0.0.79
 
-pyaudiowpatch>=0.2.12.6
+pyaudiowpatch>=0.2.12.6; sys_platform == 'win32'

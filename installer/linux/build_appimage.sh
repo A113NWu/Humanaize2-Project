@@ -28,6 +28,8 @@ mkdir -p "$APPDIR/usr/bin"
 mkdir -p "$APPDIR/usr/share/$APP_NAME"
 mkdir -p "$APPDIR/usr/share/applications"
 mkdir -p "$APPDIR/usr/share/icons/hicolor/256x256/apps"
+mkdir -p "$APPDIR/usr/share/icons/hicolor/512x512/apps"
+mkdir -p "$APPDIR/usr/share/icons/hicolor/1024x1024/apps"
 mkdir -p "$APPDIR/lib"
 
 # Copy Python virtual environment or system Python packages
@@ -69,32 +71,43 @@ if [ -d "$PROJECT_ROOT/models" ]; then
     cp -r "$PROJECT_ROOT/models" "$APPDIR/usr/share/$APP_NAME/"
 fi
 
-# Copy icon
+# Copy icon (real 1024x1024 source, plus 256/512 theme variants)
 echo "[3/5] Setting up icon and desktop file..."
-cp "$PROJECT_ROOT/icon/humanaize2.png" "$APPDIR/usr/share/icons/hicolor/256x256/apps/$APP_NAME.png" 2>/dev/null || {
-    # Create a placeholder icon
-    convert -size 256x256 xc:orange "$APPDIR/usr/share/icons/hicolor/256x256/apps/$APP_NAME.png" 2>/dev/null || true
-}
+ICON_SRC="$PROJECT_ROOT/icon/humanaize2.png"
+if [ -f "$ICON_SRC" ]; then
+  cp "$ICON_SRC" "$APPDIR/usr/share/icons/hicolor/1024x1024/apps/$APP_NAME.png"
+  cp "$ICON_SRC" "$APPDIR/usr/share/icons/hicolor/512x512/apps/$APP_NAME.png"
+  cp "$ICON_SRC" "$APPDIR/usr/share/icons/hicolor/256x256/apps/$APP_NAME.png"
+  # Also place the icon next to the binary, as the desktop entry will reference it.
+  cp "$ICON_SRC" "$APPDIR/$APP_NAME.png"
+else
+  echo "[WARN] no icon source at $ICON_SRC"
+fi
 
-# Create desktop file
+# Create desktop file. Exec 用 AppRun、Icon 用根目錄圖示，
+# appimagetool 會依 Type/Name/Exec/Icon 產生桌面入口；同時在 AppDir 根目錄
+# 放一份，appimagetool 需要它才能識別應用。
+ARCH="x86_64"
+OUTPUT_NAME="$OUTPUT_DIR/Humanaize2-$VERSION-$ARCH.AppImage"
 cat > "$APPDIR/usr/share/applications/$APP_NAME.desktop" << EOF
 [Desktop Entry]
 Type=Application
-Name=Humanaize 2.0 Agent
+Name=$APP_NAME
 Comment=AI Companion with IoT Compute Network
-Exec=usr/bin/humanaize2-wrapper
+Exec=AppRun
 Icon=$APP_NAME
-Terminal=true
+Terminal=false
 Categories=Utility;Application;
 StartupWMClass=$APP_NAME
 EOF
+cp "$APPDIR/usr/share/applications/$APP_NAME.desktop" "$APPDIR/$APP_NAME.desktop"
 
 # Create launcher wrapper
 cat > "$APPDIR/usr/bin/humanaize2-wrapper" << 'WRAPPER'
 #!/bin/bash
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APPDIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-export PYTHONPATH="$APPDIR/usr/share/Humanaize2/src:$PYTHONPATH"
+export PYTHONPATH="$APPDIR/usr/share/Humanaize2/src:$APPDIR/usr/lib/python3/site-packages:$PYTHONPATH"
 export LD_LIBRARY_PATH="$APPDIR/lib:$LD_LIBRARY_PATH"
 exec "$APPDIR/usr/bin/python3" "$APPDIR/usr/share/Humanaize2/src/core/main.py" boot -m gui "$@"
 WRAPPER
@@ -105,7 +118,7 @@ cat > "$APPDIR/AppRun" << 'APPRUN'
 #!/bin/bash
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export APPDIR="$HERE"
-export PYTHONPATH="$APPDIR/usr/share/Humanaize2/src:$PYTHONPATH"
+export PYTHONPATH="$APPDIR/usr/share/Humanaize2/src:$APPDIR/usr/lib/python3/site-packages:$PYTHONPATH"
 export LD_LIBRARY_PATH="$APPDIR/lib:$LD_LIBRARY_PATH"
 exec "$APPDIR/usr/bin/python3" "$APPDIR/usr/share/Humanaize2/src/core/main.py" boot "$@"
 APPRUN
@@ -135,9 +148,9 @@ fi
 ARCH="x86_64"
 OUTPUT_NAME="$OUTPUT_DIR/Humanaize2-$VERSION-$ARCH.AppImage"
 cd "$BUILD_DIR"
-"$APPIMAGETOOL" "$APPDIR" -n "$APP_NAME" --updateinformation "gh-releases-zsync|A113NWu/Humanaize2-Project|latest|Humanaize2-$ARCH.AppImage.zsync" -o "$OUTPUT_NAME" 2>/dev/null || {
-    # Simpler approach without update info
-    "$APPIMAGETOOL" "$APPDIR" -n "$APP_NAME" -o "$OUTPUT_NAME" 2>/dev/null || {
+"$APPIMAGETOOL" "$APPDIR" "$OUTPUT_NAME" -n --updateinformation "gh-releases-zsync|A113NWu/Humanaize2-Project|latest|Humanaize2-$ARCH.AppImage.zsync" || {
+    # Simpler approach without update info（目的地是位置參數，沒有 -o）
+    "$APPIMAGETOOL" "$APPDIR" "$OUTPUT_NAME" -n || {
         # Fallback to tar.gz
         echo "[WARN] appimagetool failed. Creating .tar.gz fallback."
         cd "$APPDIR"

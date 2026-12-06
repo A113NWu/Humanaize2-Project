@@ -1,0 +1,61 @@
+# Maintainer: Humanaize2 Project <a113nwu@example.com>
+pkgname=humanaize2
+pkgver=2.6.4
+pkgrel=1
+pkgdesc="Humanaize2 AI assistant: web dashboard + optional MyGo desktop client"
+arch=('x86_64')
+url="https://github.com/A113NWu/Humanaize2-Project"
+license=('MIT')
+# 桌面端（MyGo/WebKit）需要 gtk3 與 webkit2gtk-4.1
+depends=('python' 'python-pip' 'curl' 'gtk3' 'webkit2gtk-4.1')
+makedepends=('python')
+options=('!strip' '!debug')
+source=("humanaize2-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  local root="${srcdir}/Humanaize2-Project-${pkgver}"
+
+  # ---------- 主體 ----------
+  install -d "${pkgdir}/opt/humanaize2/app"
+  for item in src skills prompt data config languages Assets requirements.txt pyproject.toml; do
+    [ -e "${root}/${item}" ] && cp -r "${root}/${item}" "${pkgdir}/opt/humanaize2/app/"
+  done
+
+  # 啟動指令（指向 /opt/humanaize2/app）
+  install -d "${pkgdir}/usr/bin"
+  cat > "${pkgdir}/usr/bin/humanaize2" <<'EOF'
+#!/bin/bash
+APP_DIR="/opt/humanaize2/app"
+cd "$APP_DIR" || exit 1
+export PYTHONPATH="$APP_DIR:$APP_DIR/src:$APP_DIR/src/core:$PYTHONPATH"
+exec python3 "$APP_DIR/src/core/main.py" "$@"
+EOF
+  chmod 755 "${pkgdir}/usr/bin/humanaize2"
+
+  # ---------- 桌面端 ----------
+  local desktop_bin="${root}/installer/linux/output/humanaize2-desktop"
+  if [ -f "${desktop_bin}" ]; then
+    install -Dm755 "${desktop_bin}" "${pkgdir}/usr/bin/humanaize2-desktop"
+    # 圖示：hicolor 各尺寸都要有，圖示選單才會顯示正確圖示
+    install -Dm644 "${root}/installer/linux/output/humanaize2-desktop-256x256.png" \
+      "${pkgdir}/usr/share/icons/hicolor/256x256/apps/humanaize2-desktop.png"
+    [ -f "${root}/installer/linux/output/humanaize2-desktop-512x512.png" ] && \
+      install -Dm644 "${root}/installer/linux/output/humanaize2-desktop-512x512.png" \
+      "${pkgdir}/usr/share/icons/hicolor/512x512/apps/humanaize2-desktop.png"
+    [ -f "${root}/installer/linux/output/humanaize2-desktop.png" ] && \
+      install -Dm644 "${root}/installer/linux/output/humanaize2-desktop.png" \
+      "${pkgdir}/usr/share/icons/hicolor/1024x1024/apps/humanaize2-desktop.png"
+    install -Dm644 "${root}/installer/linux/output/humanaize2-desktop.desktop" \
+      "${pkgdir}/usr/share/applications/humanaize2-desktop.desktop"
+  fi
+
+  # Web 面板捷徑（含圖示）
+  install -Dm644 "${root}/installer/linux/arch/humanaize2.desktop" \
+    "${pkgdir}/usr/share/applications/humanaize2.desktop"
+  [ -f "${root}/installer/linux/output/humanaize2-desktop.png" ] && \
+    install -Dm644 "${root}/installer/linux/output/humanaize2-desktop.png" \
+    "${pkgdir}/usr/share/icons/hicolor/256x256/apps/humanaize2.png"
+
+  install -d "${pkgdir}/var/lib/humanaize2"
+}
