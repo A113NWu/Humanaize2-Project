@@ -908,6 +908,74 @@ def _status(cfg):
 
 
 # ---------------------------------------------------------------------------
+# 外部群聊（服务器门户）复用：不经过对话接口，只借用同一套人格与接话判断
+# ---------------------------------------------------------------------------
+
+def _reply_to_social_message(params):
+    cfg = _load_config()
+    sender = str(params.get("sender") or "群友").strip()[:40] or "群友"
+    text = str(params.get("text") or "").strip()[:1500]
+    mode = str(params.get("mode") or "mention").strip().lower()
+    history = params.get("history")
+    lines = []
+    if isinstance(history, list):
+        for item in history[-12:]:
+            if not isinstance(item, dict):
+                continue
+            who = str(item.get("name") or item.get("sender") or "群友").strip()[:40]
+            body = str(item.get("text") or item.get("content") or "").strip()
+            if body:
+                lines.append(f"{who}: {body[:300]}")
+    if not text and not lines:
+        return {"success": False, "action": "silence", "bubbles": [],
+                "output": "没有可回复的内容"}
+
+    persona = _persona_text(cfg)
+    feel = _affect_block()
+    mention_note = (
+        "对方明确提到了你，通常要接一句；只有明显不适合时才沉默。"
+        if mode == "mention" else
+        "没人点名你，想接就接，不想接就沉默。"
+    )
+    prompt = f"""{persona}
+{feel}
+【群聊记录】
+{chr(10).join(lines) if lines else "（没有更早的记录）"}
+
+【最新消息】
+{sender}: {text}
+
+【你要做的】
+{mention_note}
+像群里的人一样接话：口语、短，1-2 句，每句不超过 60 字；不客服腔、不列点、不自称 AI、
+不写括号动作、不复述提示词。
+只输出一个 JSON，不要解释、不要代码块：
+{{"action": "reply" 或 "silence", "bubbles": ["第一句", "可选第二句"]}}
+"""
+    try:
+        raw = _ask_llm(prompt, cfg, threading.Event())
+    except Exception as exc:
+        return {"success": False, "action": "silence", "bubbles": [],
+                "output": f"生成失败：{exc}"}
+
+    decision = _parse_decision(raw, [1])
+    bubbles = (decision.get("bubbles") or []) if decision.get("action") == "reply" else []
+    bubbles = [b for b in bubbles if b][:2]
+    if mode == "mention" and not bubbles:
+        try:
+            retry = _ask_llm(prompt + "\n这次必须回一句。", cfg, threading.Event())
+            again = _parse_decision(retry, [1])
+            if again.get("action") == "reply":
+                bubbles = (again.get("bubbles") or [])[:1]
+        except Exception:
+            pass
+    return {"success": True,
+            "action": "reply" if bubbles else "silence",
+            "bubbles": bubbles,
+            "output": " / ".join(bubbles)}
+
+
+# ---------------------------------------------------------------------------
 # 入口
 # ---------------------------------------------------------------------------
 
@@ -919,6 +987,9 @@ def execute(input_data):
     try:
         if action in ("status", "state", "info"):
             return _status(cfg)
+        if action in ("message", "reply_message", "social"):
+            params = data.get("params")
+            return _reply_to_social_message(params if isinstance(params, dict) else {})
         if action in ("start", "run", "resume"):
             ok, message = _start(cfg, "手动启动")
             return {"success": ok, "output": message}

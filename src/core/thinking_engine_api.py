@@ -368,6 +368,7 @@ def publish_engine_event(response):
 _SKILL_EXECUTE_WHITELIST = {
     "misskey-bot": {"status", "configure", "set_bot"},
     "mcp-client": {"list_servers", "list_tools", "ping", "refresh", "status"},
+    "qq-group-chat": {"message"},
 }
 
 
@@ -2226,7 +2227,7 @@ class ThinkingEngineAPIHandler(BaseHTTPRequestHandler):
         if settings.get("openai_enabled") and settings.get("openai_api_key") == "configured":
             display_model = settings.get("openai_model", "openai")
         else:
-            active = self._active_llm_model(str(settings.get("llm_server_url") or "http://127.0.0.1:8080"))
+            active = self._active_llm_model(str(settings.get("llm_server_url") or "http://127.0.0.1:9931"))
             if active:
                 display_model = active
             else:
@@ -2376,7 +2377,7 @@ class ThinkingEngineAPIHandler(BaseHTTPRequestHandler):
         return {
             "language": "中文", "theme": "Liquid Glass", "model_name": "tinyllama",
             "model_path": "", "openai_enabled": False, "openai_api_key": "", "openai_base_url": "https://api.openai.com/v1", "openai_model": "gpt-4o-mini", "vision_model": "", "gan_enabled": True, "auto_break_silence": True,
-            "skills_prompt": "", "llm_server_url": "http://127.0.0.1:8080",
+            "skills_prompt": "", "llm_server_url": "http://127.0.0.1:9931",
             "max_tokens": 256, "temperature": 0.7, "guard_enabled": False,
             "guard_auto_start": False, "guard_interval": 5, "guard_firewall": True,
             "guard_network_monitor": True, "guard_system_monitor": True,
@@ -2877,6 +2878,23 @@ class ThinkingEngineAPIHandler(BaseHTTPRequestHandler):
                 server = str(params.get("server", "")).strip()
                 if server:
                     clean_params["server"] = server
+            elif name == "qq-group-chat":
+                history = []
+                raw_history = params.get("history")
+                if isinstance(raw_history, list):
+                    for item in raw_history[-12:]:
+                        if not isinstance(item, dict):
+                            continue
+                        history.append({
+                            "name": str(item.get("name") or item.get("sender") or "群友")[:40],
+                            "text": str(item.get("text") or item.get("content") or "")[:300],
+                        })
+                clean_params = {
+                    "sender": str(params.get("sender", ""))[:40],
+                    "text": str(params.get("text", ""))[:1500],
+                    "mode": str(params.get("mode", "mention")).lower()[:20],
+                    "history": history,
+                }
 
             manager = _get_skills_manager()
             result = manager.execute_skill(

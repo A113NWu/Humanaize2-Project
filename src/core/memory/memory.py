@@ -32,6 +32,9 @@ def save_memory(mem):
         json.dump(mem, f, ensure_ascii=False, indent=2)
 
 def add(mem, role, content, source=None):
+    # 避免把模型/連線錯誤寫進長期記憶，否則每次對話都會把錯誤當歷史回灌
+    if isinstance(content, str) and content.lstrip().startswith("[llm error]"):
+        return
     entry = {
         "role": role,
         "content": content,

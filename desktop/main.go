@@ -40,12 +40,29 @@ func main() {
 	dashboardURL = strings.Replace(dashboardURL, "//0.0.0.0", "//127.0.0.1", 1)
 
 	mygo.App.WhenReady(func() {
+		// 按主顯示器工作區自適應視窗大小（約 90% × 88%），小螢幕自動收窄。
+		work := mygo.Screen.PrimaryDisplay().WorkArea
+		width := int(float64(work.Width) * 0.9)
+		height := int(float64(work.Height) * 0.88)
+		if width < 900 {
+			width = 900
+		}
+		if height < 600 {
+			height = 600
+		}
+		if width > work.Width {
+			width = work.Width
+		}
+		if height > work.Height {
+			height = work.Height
+		}
+
 		win := mygo.NewWindow(mygo.WindowOptions{
 			Title:     "Humanaize2",
-			Width:     1280,
-			Height:    800,
-			MinWidth:  1000,
-			MinHeight: 600,
+			Width:     width,
+			Height:    height,
+			MinWidth:  860,
+			MinHeight: 560,
 			StateKey:  "humanaize2-main",
 			// The page draws its own background, so keep the window plain.
 			BackgroundColor: "#0b1218",

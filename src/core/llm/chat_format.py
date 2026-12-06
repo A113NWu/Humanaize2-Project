@@ -16,8 +16,8 @@ try:
 except ImportError:
     from core.app_paths import get_settings_path
 
-# ChatML：Qwen、Yi、GLM、InternLM、Hermes 等
-_CHATML_KEYS = ("qwen", "yi-", "yi1.", "chatglm", "glm-", "internlm", "hermes", "dolphin")
+# ChatML：Qwen、Yi、GLM、InternLM、Hermes、Muse-Glimmer(Qwen 系) 等
+_CHATML_KEYS = ("qwen", "yi-", "yi1.", "chatglm", "glm-", "internlm", "hermes", "dolphin", "muse", "glimmer")
 # Gemma：<start_of_turn>/<end_of_turn>
 _GEMMA_KEYS = ("gemma",)
 

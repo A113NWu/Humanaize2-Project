@@ -5,7 +5,7 @@ try:
 except ImportError:
     from core.app_paths import app_data_dir
 
-LLAMA_SERVER = "http://127.0.0.1:8080"
+LLAMA_SERVER = os.environ.get("HUMANAIZE_LLAMA_SERVER", "http://127.0.0.1:9931")
 LLAMA_SERVER_URL = f"{LLAMA_SERVER}/completion"
 MODEL_NAME = "tinyllama.gguf"
 MAX_TOKENS = 512

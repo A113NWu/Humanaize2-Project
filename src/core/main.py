@@ -110,7 +110,7 @@ def _get_llama_server_path():
         return os.path.join(llama_dir, "llama-server")
 
 
-def check_llm_server_status(target_url: str = "http://127.0.0.1:8080/completion", attempts: int = 30, interval: int = 3, timeout: int = 5):
+def check_llm_server_status(target_url: str = "http://127.0.0.1:9931/completion", attempts: int = 30, interval: int = 3, timeout: int = 5):
     """Polling test for the local llama completion endpoint. This is the logic previously in check_server.py."""
     if requests is None:
         raise RuntimeError("requests package is required for the server check")
@@ -503,7 +503,7 @@ def _get_model_path():
     return os.path.join(executable_dir, "model", "tinyllama.gguf")
 
 
-def _is_port_in_use(port: int = 8080) -> bool:
+def _is_port_in_use(port: int = 9931) -> bool:
     """检查端口是否被占用"""
     import socket
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -548,7 +548,7 @@ def _process_is_llama_server(pid: str) -> bool:
         return False
 
 
-def _kill_process_on_port(port: int = 8080) -> bool:
+def _kill_process_on_port(port: int = 9931) -> bool:
     """Only terminate llama-server processes that are actually holding the port."""
     killed_any = False
 
@@ -766,7 +766,7 @@ def _build_llm_args(server_path, model_path, hw_info, ctx_size=4096, max_tokens=
         "-c", str(ctx_size),
         "-ngl", str(ngl),
         "--host", "127.0.0.1",
-        "--port", "8080",
+        "--port", "9931",
         "-n", str(max_tokens),
     ]
 
@@ -851,13 +851,13 @@ def _check_and_start_server(max_wait: int = 120, force_restart: bool = False) ->
         print("[INFO] LLM server is already running.")
         return True
 
-    if _is_port_in_use(8080):
-        print("[WARN] Port 8080 is occupied")
+    if _is_port_in_use(9931):
+        print("[WARN] Port 9931 is occupied")
         print("[INFO] Attempting to clear port and restart...")
-        if _kill_process_on_port(8080):
+        if _kill_process_on_port(9931):
             time.sleep(2)
         else:
-            print("[ERROR] Failed to clear port 8080")
+            print("[ERROR] Failed to clear port 9931")
             return False
 
     print("[INFO] Starting LLM server...")
@@ -979,8 +979,8 @@ def _check_and_start_server(max_wait: int = 120, force_restart: bool = False) ->
                     if is_oom and cfg_idx < len(configs) - 1:
                         print(f"[WARN] Memory allocation failed, retrying with lower parameters...")
                         # 清理端口
-                        if _is_port_in_use(8080):
-                            _kill_process_on_port(8080)
+                        if _is_port_in_use(9931):
+                            _kill_process_on_port(9931)
                             time.sleep(1)
                         continue
                     return False
@@ -1002,8 +1002,8 @@ def _check_and_start_server(max_wait: int = 120, force_restart: bool = False) ->
 
             if cfg_idx < len(configs) - 1:
                 print(f"[WARN] Timeout with current config, trying lower parameters...")
-                if _is_port_in_use(8080):
-                    _kill_process_on_port(8080)
+                if _is_port_in_use(9931):
+                    _kill_process_on_port(9931)
                     time.sleep(1)
                 continue
             return False
@@ -1090,6 +1090,15 @@ def boot_web_dashboard():
     from thinking_engine_api import ThinkingEngineState, start_api_server
     import webbrowser
     import time
+    # 启动时确保本地 LLM Server 可用：已在 9931 运行就直接复用，否则尝试拉起
+    try:
+        from core.tools.tools import check_llm_server, restart_llm_server
+        if check_llm_server("http://127.0.0.1:9931"):
+            print("[INFO] LLM server already running at http://127.0.0.1:9931")
+        else:
+            restart_llm_server()
+    except Exception as e:
+        print(f"[WARN] Auto start LLM server failed: {e}")
 
     memory = load_memory()
     personality = load_personality()

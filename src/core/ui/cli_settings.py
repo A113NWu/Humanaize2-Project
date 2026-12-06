@@ -52,7 +52,7 @@ class SettingsCLI:
         print("│  5. GAN Enabled            (當前: {})".format(str(self.settings.get("gan_enabled", True))[:20].ljust(20)))
         print("│  6. Auto Break Silence     (當前: {})".format(str(self.settings.get("auto_break_silence", True))[:20].ljust(20)))
         print("│  7. Skills Prompt          (當前: {})".format(("configured" if self.settings.get("skills_prompt") else "None")[:20].ljust(20)))
-        print("│  8. LLM Server URL         (當前: {})".format(self.settings.get("llm_server_url", "http://127.0.0.1:8080")[:20].ljust(20)))
+        print("│  8. LLM Server URL         (當前: {})".format(self.settings.get("llm_server_url", "http://127.0.0.1:9931")[:20].ljust(20)))
         print("│  9. Max Tokens             (當前: {})".format(str(self.settings.get("max_tokens", 256))[:20].ljust(20)))
         print("│  10. Temperature           (當前: {})".format(str(self.settings.get("temperature", 0.7))[:20].ljust(20)))
         print("│  11. Guard Mode Enabled    (當前: {})".format(str(self.settings.get("guard_enabled", False))[:20].ljust(20)))
@@ -142,7 +142,7 @@ class SettingsCLI:
 
     def _edit_llm_server_url(self):
         print("\n输入LLM服务器URL:")
-        default = self.settings.get("llm_server_url", "http://127.0.0.1:8080")
+        default = self.settings.get("llm_server_url", "http://127.0.0.1:9931")
         value = self._get_input(f"LLM Server URL (default: {default}): ", default)
         self.settings["llm_server_url"] = value
 

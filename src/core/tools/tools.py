@@ -287,7 +287,7 @@ class PerformanceMonitor:
 
 # ═══════════ 环境检查 ═══════════
 
-def check_llm_server(url: str = "http://127.0.0.1:8080") -> bool:
+def check_llm_server(url: str = "http://127.0.0.1:9931") -> bool:
     """
     检查LLM服务器是否运行
     
@@ -299,13 +299,20 @@ def check_llm_server(url: str = "http://127.0.0.1:8080") -> bool:
     """
     try:
         import requests
-        response = requests.get(url, timeout=2)
-        return response.status_code == 200
-    except:
+        base = url.rstrip('/')
+        for probe in (f"{base}/health", base):
+            try:
+                response = requests.get(probe, timeout=2)
+                if response.status_code == 200:
+                    return True
+            except Exception:
+                continue
+        return False
+    except Exception:
         return False
 
 
-def stop_llm_server(port: int = 8080):
+def stop_llm_server(port: int = 9931):
     """
     停止运行在指定端口的LLM服务器进程
     
@@ -454,7 +461,7 @@ def restart_llm_server(model_path: str = None):
         return False
     
     try:
-        cmd = [server_path, "-m", model_path, "-c", "4096", "-ngl", "999", "--host", "127.0.0.1", "--port", "8080", "-n", "256"]
+        cmd = [server_path, "-m", model_path, "-c", "4096", "-ngl", "999", "--host", "127.0.0.1", "--port", "9931", "-n", "256"]
         print(f"[INFO] Starting llama-server with command: {' '.join(cmd)}")
         
         if sys.platform == "win32" or os.name == "nt":
