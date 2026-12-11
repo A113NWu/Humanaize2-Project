@@ -369,6 +369,7 @@ _SKILL_EXECUTE_WHITELIST = {
     "misskey-bot": {"status", "configure", "set_bot"},
     "mcp-client": {"list_servers", "list_tools", "ping", "refresh", "status"},
     "qq-group-chat": {"message"},
+    "multipleuni-social": {"post"},
 }
 
 
@@ -2894,6 +2895,21 @@ class ThinkingEngineAPIHandler(BaseHTTPRequestHandler):
                     "text": str(params.get("text", ""))[:1500],
                     "mode": str(params.get("mode", "mention")).lower()[:20],
                     "history": history,
+                }
+            elif name == "multipleuni-social":
+                candidates = []
+                raw_candidates = params.get("candidates")
+                if isinstance(raw_candidates, list):
+                    for item in raw_candidates[:8]:
+                        if not isinstance(item, dict):
+                            continue
+                        candidates.append({
+                            "title": str(item.get("title") or "")[:160],
+                            "url": str(item.get("url") or "")[:300],
+                        })
+                clean_params = {
+                    "hobbies": str(params.get("hobbies") or "")[:4000],
+                    "candidates": candidates,
                 }
 
             manager = _get_skills_manager()
